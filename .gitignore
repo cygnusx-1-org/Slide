@@ -58,3 +58,5 @@ nullaway-models/.classpath
 nullaway-models/.project
 nullaway-models/.settings
 nullaway-models/bin
+
+.classpath

@@ -157,11 +157,18 @@ public class SubmissionBottomSheetActions {
             }
         }
 
-        if (submission.getSelftext() != null && !submission.getSelftext().isEmpty() && full) {
+        // Gate on the body as shown: an admin takedown can recover a caption onto a post whose live
+        // self-text is empty.
+        final String displaySelftext = PostRecovery.getDisplaySelftext(submission);
+        if (displaySelftext != null && !displaySelftext.isEmpty() && full) {
             b.sheet(25, copy, mContext.getString(R.string.submission_copy_text));
         }
 
-        if (submission.getSelftext() != null && !submission.getSelftext().isEmpty()) {
+        // A body restored by "Recover post" is archive markdown with no selftext_html, so it only
+        // ever renders through Markwon and has no other rendering to preview.
+        if (submission.getSelftext() != null
+                && !submission.getSelftext().isEmpty()
+                && PostRecovery.getRecovered(submission.getFullName()) == null) {
             b.sheet(60, viewmode, mContext.getString(R.string.comment_render_other));
         }
 
@@ -631,8 +638,11 @@ final AlertDialog reportDialog =
 
                         break;
                     case 25:
+                        // Copy what the post shows: a title/body restored by "Recover post" rather
+                        // than the "[removed]" placeholder still on the submission.
+                        final String copyText = PostRecovery.getDisplayTitle(submission) + "\n\n" + PostRecovery.getDisplaySelftext(submission);
                         final TextView showText = new TextView(mContext);
-                        showText.setText(StringEscapeUtils.unescapeHtml4(submission.getTitle() + "\n\n" + submission.getSelftext()));
+                        showText.setText(StringEscapeUtils.unescapeHtml4(copyText));
                         showText.setTextIsSelectable(true);
                         TranslateUtil.addToSelectionMenu(showText);
                         int sixteen = DisplayUtil.dpToPxVertical(24);
@@ -649,13 +659,13 @@ final AlertDialog reportDialog =
                                     if (!selected.isEmpty()) {
                                         ClipboardUtil.copyToClipboard(mContext, "Selftext", selected);
                                     } else {
-                                        ClipboardUtil.copyToClipboard(mContext, "Selftext", CompatUtil.fromHtml(submission.getTitle() + "\n\n" + submission.getSelftext()));
+                                        ClipboardUtil.copyToClipboard(mContext, "Selftext", CompatUtil.fromHtml(copyText));
                                     }
                                     Toast.makeText(mContext, R.string.submission_comment_copied, Toast.LENGTH_SHORT).show();
                                 })
                             .setNegativeButton(R.string.btn_cancel, null)
                             .setNeutralButton("COPY ALL", (dialog14, which14) -> {
-                                ClipboardUtil.copyToClipboard(mContext, "Selftext", StringEscapeUtils.unescapeHtml4(submission.getTitle() + "\n\n" + submission.getSelftext()));
+                                ClipboardUtil.copyToClipboard(mContext, "Selftext", StringEscapeUtils.unescapeHtml4(copyText));
                                 Toast.makeText(mContext, R.string.submission_text_copied, Toast.LENGTH_SHORT).show();
                             }).create();
                         DialogUtil.matchDialogToCardBackground(mContext, copyDialog);
@@ -753,7 +763,14 @@ final AlertDialog reportDialog =
      * if no rendered HTML is available; link posts return just the title.
      */
     private static String submissionPlainText(final Submission submission) {
-        final String title = CompatUtil.fromHtml(submission.getTitle()).toString().trim();
+        final String title =
+                CompatUtil.fromHtml(PostRecovery.getDisplayTitle(submission)).toString().trim();
+        // A body restored by "Recover post" is archive markdown with no rendered HTML of its own
+        // (the node's selftext_html still renders the "[removed]" placeholder), so use it raw.
+        final String recoveredBody = PostRecovery.getRecovered(submission.getFullName());
+        if (recoveredBody != null) {
+            return title + "\n\n" + StringEscapeUtils.unescapeHtml4(recoveredBody);
+        }
         final String selftext = submission.getSelftext();
         if (selftext == null || selftext.isEmpty()) {
             return title;

@@ -106,6 +106,17 @@ public final class CommentRecovery {
     }
 
     /**
+     * The body (markdown) to show for {@code c}: the archive's copy when "Recover comment" restored
+     * one, otherwise Reddit's. A recovery leaves the {@code [removed]} placeholder in place on the
+     * comment itself, so anything that reads the body as the user sees it — Copy Text, for one —
+     * must come through here rather than {@link Comment#getBody()}.
+     */
+    public static @Nullable String getDisplayBody(Comment c) {
+        final String recoveredBody = getRecovered(c.getFullName());
+        return recoveredBody == null ? c.getBody() : recoveredBody;
+    }
+
+    /**
      * Whether a non-empty recovery has already been stored for this fullname. Lets the UI stop
      * offering "Recover comment" on a comment that's already been recovered — {@link
      * #isRemovedOrDeleted} still reports true afterwards, because the placeholder body and author

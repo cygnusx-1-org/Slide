@@ -188,8 +188,12 @@ public class CommentAdapterHelper {
                 .sheet(61, translate, mContext.getString(R.string.translate_with_google))
                 .sheet(62, readAloud, mContext.getString(R.string.read_aloud))
                 .sheet(23, permalink, mContext.getString(R.string.comment_permalink))
-                .sheet(4, share, mContext.getString(R.string.comment_share))
-                .sheet(60, viewmode, mContext.getString(R.string.comment_render_other));
+                .sheet(4, share, mContext.getString(R.string.comment_share));
+        // A body restored by "Recover comment" is archive markdown with no body_html, so it only
+        // ever renders through Markwon and has no other rendering to preview.
+        if (recoveredBody == null) {
+            b.sheet(60, viewmode, mContext.getString(R.string.comment_render_other));
+        }
         if (CommentRecovery.isRemovedOrDeleted(n) && !CommentRecovery.isRecovered(n.getFullName())) {
             b.sheet(63, history, mContext.getString(R.string.recover_comment));
         }
@@ -397,9 +401,12 @@ final AlertDialog reportDialog =
                                 viewCommentParent(adapter, holder, mContext, baseNode);
                                 break;
                             case 7:
-                                // Show select and copy text to clipboard
+                                // Show select and copy text to clipboard. Copy what the comment
+                                // shows: a body restored by "Recover comment" rather than the
+                                // "[removed]" placeholder still on the comment.
+                                final String copyBody = CommentRecovery.getDisplayBody(n);
                                 final TextView showText = new TextView(mContext);
-                                showText.setText(StringEscapeUtils.unescapeHtml4(n.getBody()));
+                                showText.setText(StringEscapeUtils.unescapeHtml4(copyBody));
                                 showText.setTextIsSelectable(true);
                                 TranslateUtil.addToSelectionMenu(showText);
                                 int sixteen = DisplayUtil.dpToPxVertical(24);
@@ -439,8 +446,7 @@ final AlertDialog reportDialog =
                                                             mContext,
                                                             "Comment text",
                                                             StringEscapeUtils.unescapeHtml4(
-                                                                    MiscUtil.orEmpty(
-                                                                            n.getBody())));
+                                                                    MiscUtil.orEmpty(copyBody)));
 
                                                     Toast.makeText(
                                                                     mContext,
@@ -549,6 +555,12 @@ final AlertDialog reportDialog =
      * spoken or translated. Falls back to the unescaped raw body if no rendered HTML is available.
      */
     private static String commentPlainText(Comment n) {
+        // A body restored by "Recover comment" is archive markdown with no rendered HTML of its own
+        // (the node's body_html still renders the "[removed]" placeholder), so use it raw.
+        final String recoveredBody = CommentRecovery.getRecovered(n.getFullName());
+        if (recoveredBody != null) {
+            return StringEscapeUtils.unescapeHtml4(recoveredBody);
+        }
         String text = CompatUtil.htmlToText(n.getDataNode().path("body_html").asText(""));
         if (text.isEmpty() && n.getBody() != null) {
             text = StringEscapeUtils.unescapeHtml4(n.getBody());
