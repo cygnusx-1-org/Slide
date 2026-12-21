@@ -4,6 +4,11 @@ The old changelog can be read in the [CHANGELOG.md](https://github.com/Haptic-Ap
 
 ---
 
+8.1.4 / 2026-12-21
+=============
+* Imgur albums that are gone now fall back to the post's Reddit video or preview image
+* Fixed Fix Copy Text to work on recovered posts #321
+
 8.1.3 / 2026-11-21
 =============
 * Added a baseline profile for better performance
