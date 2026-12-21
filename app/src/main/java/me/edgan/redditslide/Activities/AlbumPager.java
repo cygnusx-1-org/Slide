@@ -208,6 +208,11 @@ public class AlbumPager extends BaseSaveActivity {
                     new Runnable() {
                         @Override
                         public void run() {
+                            // Imgur no longer has the album; show Reddit's copy of its cover.
+                            if (Album.openPreviewFallback(AlbumPager.this)) {
+                                finish();
+                                return;
+                            }
                             try {
                                 DialogUtil.showWithCardBackground(new AlertDialog.Builder(AlbumPager.this)
                                         .setTitle(R.string.error_album_not_found)

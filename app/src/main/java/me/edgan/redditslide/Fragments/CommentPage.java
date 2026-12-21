@@ -1269,6 +1269,7 @@ public class CommentPage extends Fragment implements Toolbar.OnMenuItemClickList
                                         i.putExtra(
                                                 EXTRA_SUBMISSION_TITLE,
                                                 FileUtil.buildDownloadName(adapter.submission));
+                                        Album.putPreviewFallback(i, adapter.submission);
                                         activity.startActivity(i);
                                         activity
                                                 .overridePendingTransition(
