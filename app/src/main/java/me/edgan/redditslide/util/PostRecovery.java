@@ -205,6 +205,26 @@ public final class PostRecovery {
     }
 
     /**
+     * The title to show for {@code s}: the archive's copy when "Recover post" restored one,
+     * otherwise Reddit's — which may be a placeholder such as {@code [deleted by user]}.
+     */
+    public static @Nullable String getDisplayTitle(Submission s) {
+        final String recoveredTitle = getRecoveredTitle(s.getFullName());
+        return recoveredTitle == null ? s.getTitle() : recoveredTitle;
+    }
+
+    /**
+     * The self-text (markdown) to show for {@code s}: the archive's copy when "Recover post"
+     * restored one, otherwise Reddit's. A text recovery leaves the {@code [removed]} placeholder in
+     * place on the submission itself, so anything that reads the body as the user sees it — Copy
+     * Text, for one — must come through here rather than {@link Submission#getSelftext()}.
+     */
+    public static @Nullable String getDisplaySelftext(Submission s) {
+        final String recoveredBody = getRecovered(s.getFullName());
+        return recoveredBody == null ? s.getSelftext() : recoveredBody;
+    }
+
+    /**
      * Whether a non-empty recovery has already been stored for this fullname. Lets the UI stop
      * offering "Recover post" on a post that's already been recovered — {@link #isRemovedOrDeleted}
      * can still report true afterwards (e.g. an admin takedown keeps {@code banned_by} set, and a
