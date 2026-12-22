@@ -50,6 +50,12 @@ public class TestUtils {
         Reddit.colors = null;
     }
 
+    /** {@link #clearRedditColors()} for {@code Reddit.tags}, which {@code onCreate} also populates. */
+    @SuppressWarnings("NullAway")
+    public static void clearRedditTags() {
+        Reddit.tags = null;
+    }
+
     /** Reflectively set the private static {@code Reddit.mApplication} (there is no public setter). */
     private static void setMApplication(@Nullable Application value) {
         try {

@@ -56,6 +56,18 @@
         <item quantity="one">Imported %d Megareddit</item>
         <item quantity="other">Imported %d Megareddits</item>
     </plurals>
+    <plurals name="user_tags_exported">
+        <item quantity="one">Exported tags for %d user</item>
+        <item quantity="other">Exported tags for %d users</item>
+    </plurals>
+    <plurals name="user_tags_import_confirm">
+        <item quantity="one">This file has a tag or color for %d user. If you already have one for that user, the one in the file replaces it.</item>
+        <item quantity="other">This file has tags or colors for %d users. Where you already have one for any of them, the one in the file replaces it.</item>
+    </plurals>
+    <plurals name="user_tags_imported">
+        <item quantity="one">Imported tags for %d user</item>
+        <item quantity="other">Imported tags for %d users</item>
+    </plurals>
     <plurals name="points">
         <item quantity="one">pt</item>
         <item quantity="other">pts</item>
@@ -547,6 +559,13 @@
     <string name="backup_btn_restore">Restore</string>
     <string name="backup_btn_file">Backup to zip</string>
     <string name="backup_btn_restore_file">Restore from file or zip</string>
+    <string name="backup_btn_export_user_tags">Export user tags</string>
+    <string name="backup_btn_import_user_tags">Import user tags</string>
+    <string name="user_tags_export_none">No users are tagged or colored, so there is nothing to export</string>
+    <string name="user_tags_export_failed">Could not write that file</string>
+    <string name="user_tags_import_invalid">That file is not a Slide user tags export</string>
+    <string name="user_tags_import_title">Import user tags?</string>
+    <string name="user_tags_import_btn">Import</string>
     <string name="backup_confirm">Are you sure you want to backup? Your previous backup will be overwritten</string>
     <string name="backup_restore_confirm">Are you sure you want to restore? Your current settings will be overwritten</string>
     <string name="backup_failed_msg">Backup failed. Please try again later.</string>

@@ -5,6 +5,8 @@ import android.graphics.Color;
 import android.util.TypedValue;
 import androidx.annotation.Nullable;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import me.edgan.redditslide.R;
 import me.edgan.redditslide.Reddit;
 
@@ -136,6 +138,26 @@ public class Palette {
 
     public static void removeUserColor(final String username) {
         Reddit.colors.edit().remove("USER" + username.toLowerCase(Locale.ENGLISH)).apply();
+    }
+
+    /**
+     * Gets every user with a color of their own, for "Export user tags".
+     *
+     * @return Color-int by lowercased username, sorted
+     */
+    public static Map<String, Integer> getAllUserColors() {
+        final Map<String, Integer> result = new TreeMap<>();
+        for (Map.Entry<String, ?> entry : Reddit.colors.getAll().entrySet()) {
+            final String key = entry.getKey();
+            // Subreddit colors share this file, but their keys are lowercased, so none of them can
+            // start with the uppercase prefix.
+            if (key.startsWith("USER")
+                    && key.length() > "USER".length()
+                    && entry.getValue() instanceof Integer) {
+                result.put(key.substring("USER".length()), (Integer) entry.getValue());
+            }
+        }
+        return result;
     }
 
     public static int getDarkerColor(String s) {

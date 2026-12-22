@@ -83,6 +83,10 @@ public class SettingsBackup extends BaseActivityAnim {
 
         // Restore from a local backup file (user chooses file)
         findViewById(R.id.restorefile).setOnClickListener(v -> openRestoreFile());
+
+        // Export and import user tags on their own, without the rest of the backup
+        UserTagsTransferRows.bind(
+                this, findViewById(R.id.export_user_tags), findViewById(R.id.import_user_tags));
     }
 
     /** Ask user for confirmation, then for the password, then where to put the backup. */

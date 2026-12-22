@@ -191,6 +191,10 @@ public class SettingsBackup extends BaseActivityAnim {
         findViewById(R.id.backfile).setOnClickListener(v -> showBackupToDirDialog());
         // SAF-based local restore
         findViewById(R.id.restorefile).setOnClickListener(v -> openRestoreFile());
+
+        // Export and import user tags on their own, without the rest of the backup
+        UserTagsTransferRows.bind(
+                this, findViewById(R.id.export_user_tags), findViewById(R.id.import_user_tags));
     }
 
     /** Handle the Backup-to-Google-Drive button click */
