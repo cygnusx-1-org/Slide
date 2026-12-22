@@ -205,6 +205,7 @@ public class SubmissionClickActions {
                                                         EXTRA_SUBMISSION_TITLE,
                                                         FileUtil.buildDownloadName(submission));
                                                 i.putExtra(Album.EXTRA_URL, submission.getUrl());
+                                                Album.putPreviewFallback(i, submission);
 
                                                 PopulateBase.addAdaptorPosition(i, submission, holder.getBindingAdapterPosition(), contextActivity);
                                                 contextActivity.startActivity(i);

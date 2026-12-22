@@ -309,6 +309,7 @@ public class GalleryView extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                                                         EXTRA_SUBMISSION_TITLE,
                                                         FileUtil.buildDownloadName(submission));
                                             }
+                                            Album.putPreviewFallback(i, submission);
                                             main.startActivity(i);
                                         } else {
                                             LinkUtil.openExternally(submission.getUrl());

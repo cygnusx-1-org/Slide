@@ -388,6 +388,7 @@ public class MediaFragment extends BaseMediaFragment {
                                         i.putExtra(
                                                 EXTRA_SUBMISSION_TITLE,
                                                 FileUtil.buildDownloadName(submission));
+                                        Album.putPreviewFallback(i, submission);
                                         contextActivity.startActivity(i);
                                     } else {
                                         LinkUtil.openExternally(submission.getUrl());

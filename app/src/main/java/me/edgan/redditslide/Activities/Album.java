@@ -23,9 +23,11 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
 import me.edgan.redditslide.Adapters.AlbumView;
+import me.edgan.redditslide.ContentType;
 import me.edgan.redditslide.Fragments.BlankFragment;
 import me.edgan.redditslide.Fragments.SubmissionsView;
 import me.edgan.redditslide.ImgurAlbum.AlbumUtils;
@@ -41,6 +43,9 @@ import me.edgan.redditslide.util.ImageSaveUtils;
 import me.edgan.redditslide.util.LinkUtil;
 import me.edgan.redditslide.util.LogUtil;
 import me.edgan.redditslide.util.MiscUtil;
+import me.edgan.redditslide.util.PhotoLoader;
+import net.dean.jraw.models.Submission;
+import org.apache.commons.text.StringEscapeUtils;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -53,10 +58,80 @@ import org.jspecify.annotations.NullMarked;
 public class Album extends BaseSaveActivity {
     public static final String EXTRA_URL = "url";
     public static final String SUBREDDIT = "subreddit";
+    /** The post's Reddit-hosted preview, shown when Imgur no longer has the album. */
+    public static final String EXTRA_PREVIEW_URL = "preview_url";
     @Nullable private List<Image> images;
     private int adapterPosition;
 
     private static final String TAG = "Album";
+
+    /**
+     * Stores {@code submission}'s Reddit preview on an Album or AlbumPager intent. Imgur deletes
+     * albums (NSFW ones among them) and its API then answers 404, but Reddit keeps its own copy of
+     * the cover as the post's preview; {@link #openPreviewFallback} shows that copy instead. A
+     * video cover's copy is Reddit's transcode of it, which plays in place of the still image.
+     */
+    public static void putPreviewFallback(Intent albumIntent, Submission submission) {
+        final String videoUrl = previewVideoUrl(submission.getDataNode());
+        if (videoUrl != null) {
+            albumIntent.putExtra(EXTRA_PREVIEW_URL, videoUrl);
+            return;
+        }
+        final String previewUrl = PhotoLoader.getPreviewUrl(submission.getDataNode());
+        if (previewUrl == null || previewUrl.isEmpty()) {
+            return;
+        }
+        // Reddit html-escapes it, and the URL's signature only matches once unescaped.
+        final String unescaped = StringEscapeUtils.unescapeHtml4(previewUrl);
+        // Still images only: a gif cover's source is a .gif path serving a PNG (format=png8), which
+        // MediaView hands to its gif decoder, and that fails and closes the viewer.
+        if (ContentType.getContentType(unescaped) == ContentType.Type.IMAGE) {
+            albumIntent.putExtra(EXTRA_PREVIEW_URL, unescaped);
+        }
+    }
+
+    /**
+     * Reddit's transcode of the post's video (preview.reddit_video_preview), looking at the
+     * crosspost parent first as {@link PhotoLoader#getPreviewUrl} does, or null when there is none.
+     * MediaView plays any v.redd.it URL through its DASH playlist, so the audio comes along.
+     */
+    @Nullable
+    private static String previewVideoUrl(JsonNode dataNode) {
+        final JsonNode[] nodes = {dataNode.path("crosspost_parent_list").path(0), dataNode};
+        for (JsonNode node : nodes) {
+            final String url =
+                    node.path("preview").path("reddit_video_preview").path("fallback_url").asText("");
+            if (!url.isEmpty()) {
+                return StringEscapeUtils.unescapeJson(url).replace("&amp;", "&");
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Opens the preview that {@link #putPreviewFallback} stored on {@code host}'s intent in
+     * MediaView, in place of the album that failed to load. Returns false, opening nothing, when
+     * there is no preview or the host is already going away.
+     */
+    public static boolean openPreviewFallback(Activity host) {
+        final Intent albumIntent = host.getIntent();
+        final String previewUrl = albumIntent.getStringExtra(EXTRA_PREVIEW_URL);
+        if (previewUrl == null || previewUrl.isEmpty() || host.isFinishing() || host.isDestroyed()) {
+            return false;
+        }
+        final Intent i = new Intent(host, MediaView.class);
+        // The album's extras (title, the comments button's target) carry over; the preview then
+        // replaces the album link as the content.
+        i.putExtras(albumIntent);
+        i.putExtra(MediaView.EXTRA_URL, previewUrl);
+        i.putExtra(MediaView.EXTRA_DISPLAY_URL, previewUrl);
+        final String subreddit = albumIntent.getStringExtra(SUBREDDIT);
+        if (subreddit != null) {
+            i.putExtra(MediaView.SUBREDDIT, subreddit);
+        }
+        host.startActivity(i);
+        return true;
+    }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
@@ -79,6 +154,10 @@ public class Album extends BaseSaveActivity {
 
             if (submissionTitle != null) {
                 i.putExtra(EXTRA_SUBMISSION_TITLE, submissionTitle);
+            }
+
+            if (getIntent().hasExtra(EXTRA_PREVIEW_URL)) {
+                i.putExtra(EXTRA_PREVIEW_URL, getIntent().getStringExtra(EXTRA_PREVIEW_URL));
             }
 
             i.putExtra("url", url);
@@ -271,6 +350,11 @@ public class Album extends BaseSaveActivity {
                                 // A detached fragment has no host here; there is nothing to act on.
                                 final FragmentActivity activity = getActivity();
                                 if (activity == null) {
+                                    return;
+                                }
+                                // Imgur no longer has the album; show Reddit's copy of its cover.
+                                if (Album.openPreviewFallback(activity)) {
+                                    activity.finish();
                                     return;
                                 }
                                 try {
